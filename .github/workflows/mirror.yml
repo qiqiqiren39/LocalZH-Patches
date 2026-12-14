@@ -1,0 +1,40 @@
+name: Translation mirror
+on:
+  schedule:
+    - cron: '17 20 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: translation-mirror
+  cancel-in-progress: false
+jobs:
+  sync:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1
+        with:
+          dotnet-version: '10.0.x'
+      - name: Verify upstream and stage complete snapshot
+        run: |
+          dotnet build tools/LocaleHub.csproj -p:MirrorRunner=true -c Release
+          dotnet tools/bin/Release/net10.0/LocaleHub.dll mirror
+          git add -- manifest/zh-Hans dictionaries/zh-Hans
+      - name: Commit only verified dictionaries
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --cached --quiet; then
+            echo "No changes"
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Sync verified zh-Hans snapshot"
+          gh auth setup-git
+          git push origin HEAD:main

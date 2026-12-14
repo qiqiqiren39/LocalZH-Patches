@@ -1,0 +1,10 @@
+.localzh/
+tools/bin/
+tools/obj/
+*.apk
+*.zip
+*.p12
+*.pk8
+*.dpapi
+*.jks
+*.keystore
