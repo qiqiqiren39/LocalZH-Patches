@@ -23,8 +23,18 @@ jobs:
       - name: Verify upstream and stage complete snapshot
         run: |
           dotnet build tools/LocaleHub.csproj -p:MirrorRunner=true -c Release
+      - name: Verify Pixel Abyss
+        id: abyss
+        continue-on-error: true
+        run: |
           dotnet tools/bin/Release/net10.0/LocaleHub.dll mirror
           git add -- manifest/zh-Hans dictionaries/zh-Hans
+      - name: Verify Muvluv
+        id: muvluv
+        continue-on-error: true
+        run: |
+          dotnet tools/bin/Release/net10.0/LocaleHub.dll mirror-muvluv
+          git add -- games/muvluv/manifest/zh-Hans games/muvluv/dictionaries/zh-Hans
       - name: Commit only verified dictionaries
         env:
           GH_TOKEN: ${{ github.token }}
@@ -38,3 +48,6 @@ jobs:
           git commit -m "Sync verified zh-Hans snapshot"
           gh auth setup-git
           git push origin HEAD:main
+      - name: Report incomplete sync
+        if: steps.abyss.outcome == 'failure' || steps.muvluv.outcome == 'failure'
+        run: exit 1

@@ -7,13 +7,22 @@ using System.Text.RegularExpressions;
 using System.Text;
 
 const string manifest = "manifest/zh-Hans";
-const string manifestRoot = "https://yaku.ntr.best/api/projects/dotabyss/manifest";
-const string dictionaryRoot = "https://translation.ntr.best/dotabyss";
+bool muvluv = args is ["mirror-muvluv"] or ["probe-muvluv"];
+if (muvluv)
+{
+    Directory.CreateDirectory("games/muvluv");
+    Directory.SetCurrentDirectory("games/muvluv");
+    args = [args[0].Split('-')[0]];
+}
+string project = muvluv ? "muvluvgg" : "dotabyss";
+string stories = muvluv ? "scenes/" : "novels/";
+string manifestRoot = $"https://yaku.ntr.best/api/projects/{project}/manifest";
+string dictionaryRoot = $"https://translation.ntr.best/{project}";
 string home = Path.GetFullPath(".localzh/locale");
 string active = Path.Combine(home, "current");
 string cache = Path.Combine(home, "objects");
 string edits = Path.Combine(home, "overrides");
-string[] core = ["names", "ui_texts", "static"];
+string[] core = muvluv ? ["names", "static"] : ["names", "ui_texts", "static"];
 using var client = new HttpClient(new HttpClientHandler { AutomaticDecompression = DecompressionMethods.All })
 {
     Timeout = TimeSpan.FromSeconds(45), MaxResponseContentBufferSize = 16 * 1024 * 1024
@@ -69,11 +78,11 @@ try
     if (backup != null && (backup.Entries.Count != index.Count + 1 ||
         backup.Entries.Select(entry => entry.FullName).Distinct(StringComparer.OrdinalIgnoreCase).Count() != backup.Entries.Count))
         throw new InvalidDataException("Unexpected or duplicate backup entries");
-    if (!core.All(index.ContainsKey) || !index.Keys.Any(key => key.StartsWith("novels/")))
+    if (!core.All(index.ContainsKey) || !index.Keys.Any(key => key.StartsWith(stories)))
         throw new InvalidDataException("Incomplete manifest");
     Console.WriteLine($"Index: {index.Count} entries, {index.Count - core.Length} stories");
     if (args[0] == "probe")
-        index = core.Append(index.Keys.First(key => key.StartsWith("novels/")))
+        index = core.Append(index.Keys.First(key => key.StartsWith(stories)))
             .ToDictionary(key => key, key => index[key]);
     else if (priorManifest != null && ReadIndex(File.ReadAllText(priorManifest)).Keys.Except(index.Keys).Any())
         throw new InvalidDataException("Upstream removed entries. Keeping previous snapshot; review deletions manually.");
@@ -181,24 +190,24 @@ static void AtomicWrite(string path, string text)
     File.Move(pending, path, true);
 }
 
-static Dictionary<string, string> ReadIndex(string raw)
+Dictionary<string, string> ReadIndex(string raw)
 {
     using var document = JsonDocument.Parse(raw);
     var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
     foreach (var entry in document.RootElement.EnumerateObject())
     {
         string hash = entry.Value.GetString() ?? "";
-        if (!Regex.IsMatch(entry.Name, @"\A(names|static|ui_texts|novels/[A-Za-z0-9_-]{1,120})\z") ||
+        if (!Regex.IsMatch(entry.Name, @"\A(names|static|ui_texts|" + stories + @"[A-Za-z0-9_-]{1,120})\z") ||
             !Regex.IsMatch(hash, @"\A[a-fA-F0-9]{32}\z") || !result.TryAdd(entry.Name, hash.ToLowerInvariant()))
             throw new InvalidDataException("Invalid or duplicate manifest entry");
     }
     return result;
 }
 
-static string CheckedHash(string key, string text)
+string CheckedHash(string key, string text)
 {
     using var document = JsonDocument.Parse(text);
-    int depth = key switch { "static" => 3, "ui_texts" => 2, _ => 1 };
+    int depth = key switch { "static" => 3, "names" when muvluv => 3, "ui_texts" => 2, _ => 1 };
     using var digest = IncrementalHash.CreateHash(HashAlgorithmName.MD5);
     Validate(document.RootElement, depth, "");
     return Convert.ToHexStringLower(digest.GetHashAndReset());
@@ -222,12 +231,12 @@ static string CheckedHash(string key, string text)
     }
 }
 
-static void Verify(string snapshot)
+void Verify(string snapshot)
 {
     var index = ReadIndex(File.ReadAllText(Path.Combine(snapshot, manifest)));
     var source = ReadIndex(File.ReadAllText(Path.Combine(snapshot, "source.json")));
-    if (!new[] { "names", "static", "ui_texts" }.All(index.ContainsKey)
-        || !index.Keys.Any(key => key.StartsWith("novels/")) || !index.Keys.ToHashSet().SetEquals(source.Keys))
+    if (!core.All(index.ContainsKey)
+        || !index.Keys.Any(key => key.StartsWith(stories)) || !index.Keys.ToHashSet().SetEquals(source.Keys))
         throw new InvalidDataException("Index mismatch");
     foreach (var (key, hash) in index)
         if (CheckedHash(key, File.ReadAllText(DictionaryPath(snapshot, key))) != hash)
@@ -235,7 +244,7 @@ static void Verify(string snapshot)
     Console.WriteLine($"Snapshot OK: {index.Count}");
 }
 
-static void Export(string snapshot)
+void Export(string snapshot)
 {
     string output = Path.GetFullPath(".localzh/translations.zip");
     var index = ReadIndex(File.ReadAllText(Path.Combine(snapshot, manifest)));
@@ -249,7 +258,7 @@ static void Export(string snapshot)
     Console.WriteLine($"Local archive: {output}");
 }
 
-static void Package(string? repository, bool patcher)
+void Package(string? repository, bool patcher)
 {
     string manifestUrl = manifestRoot;
     string dictionaryUrl = dictionaryRoot;
@@ -263,6 +272,7 @@ static void Package(string? repository, bool patcher)
     }
     string config = $"""
         [General]
+        EnableFloatingWindow = true
         DynamicMosaic = false
         HideNovelGlasses = false
         SoundCaution = false
