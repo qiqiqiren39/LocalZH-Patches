@@ -4,10 +4,11 @@
     "zh-Hans.json": "65ba7685bad4ff3e475a345cb99670c666eb114b45fe8b1dd39d3102605a5359",
     "home.json": "83208ec3953c7148389d566d2cadfdb7494ce3186e88752249f1d6b26970e0f1",
     "maze/craft.json": "e350afb9dfa8643a3919cdd37955c04d3806d5c9d32fcfad5f4ea5a71f9502d6",
-    "maze/events.json": "dc253da522443079068ca9143e4ea1c0cf1f36ae479ff914f0d970e983d8ea14",
+    "maze/events.json": "9e2eb7bcb5de422ec14c5c17e7e04e8bb6efd996dac98bc3142f4c2c59a23318",
+    "maze/hints.json": "bb70ef7ed49c822f5a717093d3d78d1e4b7b65a1eb73c4db559ebf0a3e844cf0",
     "maze/missions.json": "6d53aa91d948db8be9bb68bf3a30d26759dabbfcf26d6296b78ec83626aedfec",
     "maze/relics.json": "84e710d5595075e8783ff317fe1c52d90f4fa1e748e14a36ae97e11642a72d20",
-    "maze/routes.json": "bc68d620b2e745907ba4588b93beddfc216f84043746339f2c193076cc688cec",
+    "maze/routes.json": "61538ddfefbaa5df761b4d3349d43fd0a9a92ef51563ed93e1d724d2ff2077ca",
     "maze/tutorials.json": "44182cf78cd690cea9de3329c493b98911fe021d8eff071a02a7a00216387666",
     "images/labels.json": "831e618766e37049b54ced5952eb380242408d318f93d556e230acb8e02a42b5"
   }
